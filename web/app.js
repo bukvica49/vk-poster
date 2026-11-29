@@ -1058,7 +1058,7 @@ document.querySelectorAll('[data-act]').forEach(b => {
       <input type="search" id="vp-search-input" class="vp-search-input" placeholder="🔍 Найти праздник...">
       <span id="vp-search-count" class="vp-search-count"></span>
       <button id="vp-editor-btn" class="vp-icon-btn" title="✍ Редактор (отдельное окно)">✍</button>
-      <button id="vp-settings-btn" class="vp-icon-btn" title="Настройки">⚙️</button>`;
+      <a class="vp-icon-btn" href="https://github.com/bukvica49/vk-poster/actions/workflows/clean_keys.yml" target="_blank" rel="noopener" title="Чистка ключей state (после удаления поста)" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">🔑</a><button id="vp-settings-btn" class="vp-icon-btn" title="Настройки">⚙️</button>`;
     h1.insertAdjacentElement('afterend', bar);
     const panel = document.createElement('div');
     panel.id = 'vp-settings-panel'; panel.className = 'vp-settings-panel'; panel.style.display = 'none';
