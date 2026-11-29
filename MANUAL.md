@@ -236,3 +236,14 @@ Schedule Posts в Actions.
 
 Важно: чистка ключей ДО удаления поста из ВК бесполезна — прогон увидит
 занятый слот и запишет ключ обратно. Скрипт идемпотентен: лишний запуск безвреден.
+
+## Кнопка чистки на сайте
+
+На https://bukvica49.github.io/vk-poster/ в строке поиска, рядом с шестерёнкой
+настроек, кнопка 🔑 — ведёт на страницу workflow чистки ключей.
+
+Правится в `web/app.js` (строка с `vp-settings-btn`). Сборка:
+`python3 tools/build_site_slavic_js.py` (пишет в ~/site/bukvica49.github.io)
+и `cp web/app.js _site/app.js` (только для локальной проверки — в CI сайт
+собирает make_preview.py, деплой из `_site`). Затем commit + push;
+деплой — workflow «Deploy preview to GitHub Pages». После деплоя — Ctrl+F5.
