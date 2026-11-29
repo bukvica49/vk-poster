@@ -247,3 +247,15 @@ Schedule Posts в Actions.
 и `cp web/app.js _site/app.js` (только для локальной проверки — в CI сайт
 собирает make_preview.py, деплой из `_site`). Затем commit + push;
 деплой — workflow «Deploy preview to GitHub Pages». После деплоя — Ctrl+F5.
+
+## Расписание прогонов
+
+- Автопостер: `.github/workflows/schedule.yml`, cron `0 17 * * *` UTC
+  = **00:00 по Красноярску** — ночная доливка окна до утренних постов.
+- Деплой сайта: `.github/workflows/pages.yml` — по каждому пушу в main
+  и по крону (`5 17` и `5 11` UTC).
+- Кнопочные workflow доступны во вкладке Actions с любого устройства.
+
+Если кнопочный прогон упал на конфликте пуша (совпал с другим прогоном) —
+в Actions красный крест: повторить запуск кнопкой, либо локально
+`git pull --rebase` и повторить `--do`.
