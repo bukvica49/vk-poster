@@ -3,7 +3,7 @@ name: Schedule Posts (fill VK queue)
 on:
   push:
     branches: [main]
-    paths: ['content/holidays/**', 'tools/schedule_posts.py', 'state-*.json']
+    paths: ['content/**', '.pages.yml', 'tools/schedule_posts.py', 'state-*.json']
   schedule:
     - cron: '0 0-17 * * *'  # каждый час 07:00–00:00 KRAT — доливка окна
   workflow_dispatch:
