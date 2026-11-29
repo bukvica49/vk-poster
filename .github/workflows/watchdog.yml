@@ -2,7 +2,7 @@ name: Cron Watchdog
 
 on:
   schedule:
-    - cron: '23 1-16 * * *'  # ежечасно на :23 UTC (08:23–23:23 KRAT) — патруль дежурного
+    - cron: '47 4 * * *'  # раз в сутки 11:47 KRAT (04:47 UTC) — проверка: крон проспал?
   workflow_dispatch:
 
 permissions:
@@ -37,10 +37,10 @@ jobs:
           import datetime
           last = datetime.datetime.fromisoformat("$LAST".replace("Z", "+00:00"))
           age = (datetime.datetime.now(datetime.timezone.utc) - last).total_seconds() / 3600
-          print("true" if age >= 1.5 else "false")
+          print("true" if age >= 26 else "false")
           EOF
           )
-          echo "Крон молчал дольше 1.5 ч: $STALE"
+          echo "Крон молчал дольше 26 ч: $STALE"
           echo "stale=$STALE" >> "$GITHUB_OUTPUT"
 
       - name: Rescue — оживить крон перерегистрацией

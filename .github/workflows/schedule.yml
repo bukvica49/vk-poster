@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ['content/**', '.pages.yml', 'tools/schedule_posts.py', 'state-*.json', '.github/workflows/**']
   schedule:
-    - cron: '7 0-17 * * *'  # каждый час :07 UTC (07:07–00:07 KRAT) — доливка окна
+    - cron: '7 0 * * *'  # раз в сутки 07:07 KRAT (00:07 UTC) — доливка окна
   workflow_dispatch:
     inputs:
       days:
