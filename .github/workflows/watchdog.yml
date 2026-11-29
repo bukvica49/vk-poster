@@ -1,0 +1,64 @@
+name: Cron Watchdog
+
+on:
+  schedule:
+    - cron: '50 5,11,17 * * *'   # 12:50, 18:50, 00:50 KRAT — зазор от основного крона
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  watchdog:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup SSH deploy key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H github.com >> ~/.ssh/known_hosts 2>/dev/null
+          git config user.name  'vk-poster-bot'
+          git config user.email 'bot@users.noreply.github.com'
+          git remote set-url origin "git@github.com:${{ github.repository }}.git"
+
+      - name: Check last schedule run
+        id: check
+        run: |
+          LAST=$(curl -s "https://api.github.com/repos/${{ github.repository }}/actions/workflows/schedule.yml/runs?event=schedule&per_page=1" \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['workflow_runs'][0]['created_at'])")
+          echo "Последний schedule-прогон: $LAST"
+          STALE=$(python3 - <<EOF
+          import datetime
+          last = datetime.datetime.fromisoformat("$LAST".replace("Z", "+00:00"))
+          age = (datetime.datetime.now(datetime.timezone.utc) - last).total_seconds() / 3600
+          print("true" if age >= 3.5 else "false")
+          EOF
+          )
+          echo "Крон молчал дольше 3.5 ч: $STALE"
+          echo "stale=$STALE" >> "$GITHUB_OUTPUT"
+
+      - name: Rescue — оживить крон перерегистрацией
+        if: steps.check.outputs.stale == 'true'
+        run: |
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes' git pull --rebase --autostash origin main || true
+          sed -i "s/^# cron re-registered.*/# cron re-registered $(date -u +%Y-%m-%dT%H:%M:%SZ)/" .github/workflows/schedule.yml
+          git add .github/workflows/schedule.yml
+          git commit -m "watchdog: revive cron $(date -u +%Y-%m-%dT%H:%M:%SZ)" || exit 0
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes' git push origin main
+          echo "schedule.yml изменён — GitHub перерегистрирует крон"
+
+      - name: Rescue — доливка за текущий час
+        if: steps.check.outputs.stale == 'true'
+        run: |
+          curl -s -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/schedule.yml/dispatches" \
+            -d '{"ref":"main"}'
+          echo "Доливка запущена немедленно"
