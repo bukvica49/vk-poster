@@ -2,8 +2,8 @@
 """fill_tail.py — точечная доливка перечисленных праздников в отложку ВК.
 Групповой токен; юзер-токен не используется. Запуск: python3 tools/fill_tail.py [--dry]
 После заливки чистит state, чтобы ежедневный режим не задублировал."""
-import sys, time
-from datetime import date, datetime, time as dtime, timedelta
+import os, sys, time, json, urllib.request
+from datetime import date, datetime, time as dtime, timedelta, timezone
 from pathlib import Path
 import requests
 
@@ -42,10 +42,43 @@ def vk(method, **params):
         raise RuntimeError(f"{method}: {msg}")
     raise RuntimeError("флуд-контроль не прошёл за 4 попытки")
 
+def race_guard():
+    """Не даём двум прогонам доливать одновременно (гонка -> дубликаты)."""
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    run_id = os.environ.get("GITHUB_RUN_ID")
+    if not (repo and tok and run_id):
+        return  # локальный запуск - ограничитель не нужен
+    if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+        return  # ручной запуск - всегда в полном объёме
+    hdr = {"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json",
+           "User-Agent": "fill-tail-race-guard"}
+    def gh(url):
+        return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=30))
+    now = datetime.now(timezone.utc)
+    try:
+        runs = gh(f"https://api.github.com/repos/{repo}/actions/runs?per_page=30")["workflow_runs"]
+    except Exception as e:
+        print(f"  race_guard: API не ответил, продолжаю ({e})")
+        return
+    for r in runs:
+        if r["id"] == int(run_id):
+            continue  # это мы сами
+        if r["status"] in ("in_progress", "queued", "waiting"):
+            print(f"  race_guard: сейчас идёт прогон #{r['run_number']} ({r['event']}) - выхожу")
+            sys.exit(0)
+        if r["conclusion"] == "success":
+            done = datetime.fromisoformat(r["updated_at"].replace("Z", "+00:00"))
+            if now - done < timedelta(minutes=2):
+                print(f"  race_guard: #{r['run_number']} только что завершился - выхожу")
+                sys.exit(0)
+    print("  race_guard: параллельных прогонов нет, работаю")
+
 def main():
+    race_guard()
     st = poster.load_state()
     new_keys, new_sched = [], {}
-    n = 0
+    n = fails = 0
     d = date.today()
     while d <= END:
         items = sorted(poster.holidays_today(d) + poster.daily_items(d),
@@ -95,9 +128,13 @@ def main():
                     if "already scheduled" in str(e):
                         print(f"  слот {d} {(pub + timedelta(minutes=shift*30)):%H:%M} занят — сдвиг на 30 мин")
                         time.sleep(0.5); continue
-                    raise
+                    print(f"  ✗ {d} «{text[:45]}»: {e}", file=sys.stderr)
+                    fails += 1
+                    time.sleep(3.0)
+                    break
             if not ok:
                 print(f"  ✗ {d} «{text[:45]}»: свободного слота не нашлось", file=sys.stderr)
+                fails += 1
                 time.sleep(3.0)
         d += timedelta(days=1)
 
@@ -109,4 +146,7 @@ def main():
         _st["posted"] = sorted(set(_st.get("posted", [])) | set(new_keys))
         _st.setdefault("scheduled", {}).update(new_sched)
         poster.save_state(_st)
-    print(f"\nИтог: залито {n}. state уже записан инкрементально.")
+    print(f"\nИтог: залито {n}, не долито {fails}.")
+    if fails:
+        print("✗ есть недоливы - прогон будет красным, дежурный повторит")
+        sys.exit(1)
