@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ['content/holidays/**', 'tools/schedule_posts.py', 'state-*.json']
   schedule:
-    - cron: '30 21 * * *'   # 04:30 KRAT — доливка окна до утренних постов
+    - cron: '0 17 * * *'   # 04:30 KRAT — доливка окна до утренних постов
   workflow_dispatch:
     inputs:
       days:
