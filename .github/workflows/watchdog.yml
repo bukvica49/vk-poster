@@ -2,7 +2,7 @@ name: Cron Watchdog
 
 on:
   schedule:
-    - cron: '30 1-16 * * *'   # 08:30–23:30 KRAT ежечасно, с :30 — дублирует основной крон
+    - cron: '23 1-16 * * *'  # ежечасно на :23 UTC (08:23–23:23 KRAT) — патруль дежурного
   workflow_dispatch:
 
 permissions:
