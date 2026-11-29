@@ -1,9 +1,10 @@
+# cron re-registered 2026-11-29
 name: Schedule Posts (fill VK queue)
 
 on:
   push:
     branches: [main]
-    paths: ['content/**', '.pages.yml', 'tools/schedule_posts.py', 'state-*.json']
+    paths: ['content/**', '.pages.yml', 'tools/schedule_posts.py', 'state-*.json', '.github/workflows/**']
   schedule:
     - cron: '0 0-17 * * *'  # каждый час 07:00–00:00 KRAT — доливка окна
   workflow_dispatch:
