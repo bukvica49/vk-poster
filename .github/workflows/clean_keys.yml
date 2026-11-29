@@ -1,0 +1,42 @@
+name: "Чистка ключей state (после ручного удаления поста)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Дата поста (ГГГГ-ММ-ДД, например 2026-12-01)"
+        required: true
+      text:
+        description: "Уточнение по тексту (если за день несколько постов)"
+        required: false
+        default: ""
+      mode:
+        description: "Режим"
+        type: choice
+        options:
+          - "посмотреть (сухой прогон)"
+          - "вычистить (чистка + push)"
+        default: "посмотреть (сухой прогон)"
+
+permissions:
+  contents: write
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Чистка
+        run: |
+          if [ "${{ inputs.mode }}" = "вычистить (чистка + push)" ]; then
+            python3 tools/clean_keys.py "${{ inputs.date }}" --do --yes --text "${{ inputs.text }}"
+          else
+            python3 tools/clean_keys.py "${{ inputs.date }}" --text "${{ inputs.text }}"
+          fi
