@@ -11,7 +11,7 @@ content:
     filename: "{primary}.json"
     view:
       primary: slug
-      sort: date
+      sort: [date]
       default:
         sort: date
     fields:
