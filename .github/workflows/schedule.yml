@@ -4,7 +4,7 @@ name: Schedule Posts (fill VK queue)
 on:
   push:
     branches: [main]
-    paths: ['content/**', '.pages.yml', 'tools/schedule_posts.py', 'state-*.json', '.github/workflows/**']
+    paths: ['content/**', '.pages.yml', 'tools/schedule_posts.py', 'state-*.json', '!.github/workflows/**']
   schedule:
     - cron: '7 * * * *'  # каждый час :07 — доливка окна
   workflow_dispatch:
