@@ -178,13 +178,8 @@ def build():
     _today_iso = _dtmod.date.today().isoformat()
     rows.sort(key=lambda r: r['occ'])
     def card_edit_url(slug):
-        """URL редактирования конкретного праздника в PagesCMS."""
-        if not slug:
-            return "https://app.pagescms.org/bukvica49/vk-poster/main/collection/holidays"
-        import urllib.parse as _up
-        p = "content/holidays/" + slug + ".json"
-        return ("https://app.pagescms.org/bukvica49/vk-poster/main/collection/holidays/edit/"
-                + _up.quote(p, safe=""))
+        """URL списка коллекции в PagesCMS (глубокие ссылки на запись из новой вкладки не работают)."""
+        return "https://app.pagescms.org/bukvica49/vk-poster/main/collection/holidays"
 
     def build_post_text(r):
         """Текст, который poster.py отправит в VK (согласовано с main())."""
