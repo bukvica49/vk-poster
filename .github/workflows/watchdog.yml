@@ -1,9 +1,7 @@
 name: Cron Watchdog
 
 on:
-  schedule:
-    - cron: '23 * * * *'  # каждый час :23 — проверка тишины
-  workflow_dispatch:
+  workflow_dispatch:  # будильник — внешний тик из cron-job.org (задача vk-watchdog)
 
 permissions:
   contents: write

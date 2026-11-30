@@ -5,9 +5,7 @@ on:
   push:
     branches: [main]
     paths: ['content/**', '.pages.yml', 'tools/schedule_posts.py', 'state-*.json', '!.github/workflows/**']
-  schedule:
-    - cron: '7 * * * *'  # каждый час :07 — доливка окна
-  workflow_dispatch:
+  workflow_dispatch:  # будильник — внешний тик из cron-job.org (задача VK fill queue)
     inputs:
       days:
         description: 'Горизонт доливки (дней)'
