@@ -178,8 +178,12 @@ def build():
     _today_iso = _dtmod.date.today().isoformat()
     rows.sort(key=lambda r: r['occ'])
     def card_edit_url(slug):
-        """URL списка коллекции в PagesCMS (глубокие ссылки на запись из новой вкладки не работают)."""
-        return "https://app.pagescms.org/bukvica49/vk-poster/main/collection/holidays"
+        """Правка JSON праздника на GitHub — открывается всегда, в отличие от глубоких ссылок PagesCMS."""
+        import urllib.parse as _up
+        if not slug:
+            return "https://github.com/bukvica49/vk-poster/tree/main/content/holidays"
+        return ("https://github.com/bukvica49/vk-poster/edit/main/content/holidays/"
+                + _up.quote(slug, safe="") + ".json")
 
     def build_post_text(r):
         """Текст, который poster.py отправит в VK (согласовано с main())."""
@@ -396,7 +400,7 @@ function copyPost(btn) {
 .info-md hr {{ border: none; border-top: 1px solid #ddd; margin: 12px 0; }}
 {css_extra}</style></head><body><h1>📅 VK Poster</h1>
 <div class="toolbar"><span>{len(rows)} праздников · {today_civil.strftime('%d.%m.%Y')}</span>
-<div><a href="https://app.pagescms.org/bukvica49/vk-poster/main/collection/holidays" target="_blank" rel="noopener">📅 Праздники</a><a class="secondary" href="https://app.pagescms.org/bukvica49/vk-poster/main/file/chertogs" target="_blank" rel="noopener">🕯 Чертоги</a><a class="secondary" href="https://app.pagescms.org/bukvica49/vk-poster/main/file/krugolyety" target="_blank" rel="noopener">🌀 Круголеты</a><a class="secondary" href="https://app.pagescms.org/bukvica49/vk-poster/main/collection/holidays/new" target="_blank" rel="noopener" title="Добавить новый праздник">➕ Новый</a></div></div>
+<div><a href="https://github.com/bukvica49/vk-poster/tree/main/content/holidays" target="_blank" rel="noopener">📅 Праздники</a><a class="secondary" href="https://github.com/bukvica49/vk-poster/tree/main/content" target="_blank" rel="noopener">🕯 Чертоги</a><a class="secondary" href="https://github.com/bukvica49/vk-poster/tree/main/content" target="_blank" rel="noopener">🌀 Круголеты</a><a class="secondary" href="https://github.com/bukvica49/vk-poster/tree/main/content/holidays" target="_blank" rel="noopener" title="Добавить новый праздник">➕ Новый</a></div></div>
 {''.join(cards)}{js_extra}<script src="config.js"></script><script src="app.js?v={APP_V}" defer></script></body></html>'''
     (OUT / 'index.html').write_text(html, encoding='utf-8')
     print(f'✅ _site/index.html — {len(rows)} постов')
