@@ -2088,7 +2088,7 @@ window.__vpSetupTabs = function(){
       if (s) slot='  <a class="action-btn source" href="'+esc(s)+'" target="_blank" rel="noopener noreferrer">Источник <span class="icon">→</span></a>'+N;
       return '<!DOCTYPE html>'+N+'<html lang="ru">'+N+'<head>'+N
         +'  <meta charset="UTF-8">'+N
-        +'  <meta name="viewport" content="width=device-width, initial-scale=1.0">'+N
+        +'  <meta name="viewport" content="width=device-width, initial-scale=1.0">'+N+'  <link rel="icon" href="../az.png" type="image/png" />'+N
         +'  <title>'+esc(title)+'</title>'+N
         +'  <link rel="stylesheet" href="../css/pages.css">'+N
         +'  <script src="../js/article.js"><\/script>'+N
@@ -2098,7 +2098,7 @@ window.__vpSetupTabs = function(){
         +'<footer class="article-footer">'+N
         +'  <button class="action-btn" type="button" onclick="goBackFromArticle()"><span class="icon">←</span> Назад</button>'+N
         +'  <button class="action-btn expand" type="button" onclick="toggleExpandFromArticle()" id="vp-expand-btn"><span class="icon">⤢</span> Развернуть</button>'+N
-        +slot+'</footer>'+N+'</body>'+N+'</html>'+N;
+        +slot+'</footer><br>'+N+'</body>'+N+'</html>'+N;
     }
     // Патч 13: генерация шаблона всегда в ПЕРВУЮ (левую) вкладку + переключение на неё
     function render(h){
