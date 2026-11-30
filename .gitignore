@@ -53,3 +53,4 @@ savepoint*.sh
 patch_poster*.txt
 state-200796423.bak.json
 vk_budget.json
+.archive/
