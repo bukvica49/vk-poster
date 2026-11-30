@@ -288,3 +288,47 @@ for r in json.load(sys.stdin)['workflow_runs']:
     print(r['created_at'], r['event'], r['name'], r['run_number'], r['conclusion'])"
 
 ```
+
+## Планировщик внешних тиков — итоговая схема (2026-11-30)
+
+Будильники для workflow живут на cron-job.org (console.cron-job.org), а не на родных кронах GitHub — те удалены как ненадёжные (срабатывают с опозданием и пропускают запуски).
+
+### Задачи в cron-job.org
+
+| Задача | Расписание | Что запускает |
+|---|---|---|
+| VK fill queue | каждый час :00 | Schedule Posts (fill VK queue) — доливка окна отложки |
+| VK Poster | по своему расписанию | VK Poster |
+| vk-watchdog | каждый час | Cron Watchdog — дежурный, порог тишины 1.5 ч |
+
+Настройка задачи: URL `https://api.github.com/repos/bukvica49/vk-poster/actions/workflows/<файл>.yml/dispatches`, Method POST, заголовки `Authorization: Bearer <токен>` и `Accept: application/vnd.github+json`, тело `{"ref":"main"}`.
+Новая задача по умолчанию НЕАКТИВНА — включается кликом по серому кружку слева от названия. Проверка: кнопка Run now, затем свежий запуск в Actions.
+
+### Триггеры workflow после чистки
+
+- `watchdog.yml` — только `workflow_dispatch` (тик cron-job.org или ручной запуск в Actions).
+- `schedule.yml` — `push` (content/**) + `workflow_dispatch`. Родной `schedule` удалён.
+
+### Как проверить, что всё живое
+
+```bash
+curl -s "https://api.github.com/repos/bukvica49/vk-poster/actions/runs?per_page=10" | python3 -c "
+import json, sys
+for r in json.load(sys.stdin)['workflow_runs']:
+    print(r['created_at'], r['name'], '|', r['event'], '|', r['conclusion'] or r['status'])"
+
+
+```
+
+Здорово, когда: `Schedule Posts (fill VK queue) | workflow_dispatch` приходит в :00 UTC (плюс пара минут — почерк cron-job.org), а `Cron Watchdog | workflow_dispatch` — раз в час.
+
+### Слои защиты
+1. Тик cron-job.org запускает workflow.
+2. Watchdog проверяет результат (посты опубликованы, тишина меньше 1.5 ч) и кричит при сбое.
+3. У задач cron-job.org включены уведомления о пропущенных запусках — контроль над тикером.
+
+### Открытый хвост
+VK Poster и VK Poster Keeper пока на родных кронах GitHub; если понадобятся по часам — перевести на cron-job.org тем же шаблоном.
+
+### Урок (не повторять)
+URL копировать из живого браузера, а не строить по аналогии. Pages CMS — одностраничное приложение: незнакомый путь отвечает «Page not found» со статусом 200, поэтому curl её «успех» ничего не доказывает — проверять глазами.
