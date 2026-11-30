@@ -259,3 +259,31 @@ Schedule Posts в Actions.
 Если кнопочный прогон упал на конфликте пуша (совпал с другим прогоном) —
 в Actions красный крест: повторить запуск кнопкой, либо локально
 `git pull --rebase` и повторить `--do`.
+
+## Планировщик: внешние тики (cron-job.org) — 30.11.2026
+
+GitHub-кроны ненадёжны (dropped runs подтверждены 30.11.2026:
+слоты 03:07–11:07 UTC частично выпадали). Основной таймер — cron-job.org,
+GitHub-кроны остаются запасными.
+
+Задания в cron-job.org (токен: fine-grained PAT «vk-poster», истекает 28.02.2027):
+1. «VK fill queue» — каждый час в :00 (0 * * * *), POST на
+   https://api.github.com/repos/bukvica49/vk-poster/actions/workflows/schedule.yml/dispatches
+   тело: {"ref":"main"}
+   заголовки: Authorization: Bearer <токен>, Content-Type: application/json
+2. «Watchdog» — каждый час в :23 (23 * * * *), тот же принцип,
+   URL .../actions/workflows/watchdog.yml/dispatches
+
+### Проверки
+- Разово после настройки: curl per_page=5, искать workflow_dispatch.
+- Ежедневно утром: curl per_page=30 — за сутки должны быть
+  workflow_dispatch каждый час; два пропуска подряд — разбираться.
+- Токен перевыпустить ДО 28.02.2027 и обновить в обоих заданиях.
+
+### Проверка запусков
+```bash
+curl -s "https://api.github.com/repos/bukvica49/vk-poster/actions/runs?per_page=30" | python3 -c "
+import json,sys
+for r in json.load(sys.stdin)['workflow_runs']:
+    print(r['created_at'], r['event'], r['name'], r['run_number'], r['conclusion'])"
+
