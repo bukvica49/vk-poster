@@ -108,20 +108,24 @@ def main():
         print(f"⚠ отложка VK недоступна групповому токену ({e}) — дедуп по state и стене")
         postponed = []
     today0 = date.today()
+    now = datetime.now()
     added = skipped = errors = 0
     new_keys = []
     new_sched = {}
-    for i in range(DAYS):
+    future_days = 0
+    MAX_SPAN = DAYS + 7   # страховка от пустых дней: не крутимся вечно
+    for i in range(MAX_SPAN):
+        if future_days >= DAYS:
+            break
         d = today0 + timedelta(days=i)
         items = sorted(poster.holidays_today(d) + poster.daily_items(d),
                        key=poster._post_sort_key)
         if not items:
             continue
+        # 1) готовим слоты дня (время публикации каждого поста)
+        slots = []
         _slot_used = set()
         for text, image_path, info in items:
-            key = f"{d.isoformat()}|{text}"
-            if key in poster.load_state().get("posted", []):
-                skipped += 1; continue
             h = find_h(text, image_path)
             post_hh, post_mm = 19, 0   # дни недели и посты без post_time — на 19:00
             if h:
@@ -135,12 +139,19 @@ def main():
             while pub in _slot_used:
                 pub += timedelta(minutes=30)
             _slot_used.add(pub)
-            sk = pub.strftime("%H:%M")
-            pos = (pub - datetime.combine(d, dtime(post_hh, post_mm))) // timedelta(minutes=30)
-            if pub <= datetime.now() + timedelta(minutes=15):
+            slots.append((pub, text, image_path, info, h))
+        # 2) день «живой», только если есть хоть один слот в будущем
+        if all(pub <= now + timedelta(minutes=15) for pub, *_ in slots):
+            continue          # день уже вышел — в окно не считаем
+        future_days += 1
+        # 3) льём только будущие слоты
+        for pub, text, image_path, info, h in slots:
+            key = f"{d.isoformat()}|{text}"
+            if pub <= now + timedelta(minutes=15):
                 skipped += 1; continue   # время прошло — сегодняшний слот ведёт постер
-            head_txt = text.strip()[:60]
-            if any(p.get("text", "").strip().startswith(head_txt)
+            if key in poster.load_state().get("posted", []):
+                skipped += 1; continue
+            if any(p.get("text", "").strip().startswith(text.strip()[:60])
                    and datetime.fromtimestamp(p["date"]).date() == d
                    for p in postponed):
                 skipped += 1; new_keys.append(key); continue
