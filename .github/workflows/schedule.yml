@@ -10,7 +10,7 @@ on:
       days:
         description: 'Горизонт доливки (дней)'
         required: false
-        default: '2'
+        default: '9'
 
 permissions:
   contents: write
