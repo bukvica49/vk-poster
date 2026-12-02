@@ -1,10 +1,12 @@
 {
+  "slug": "den-bogav-peruna",
   "date": "01-11",
   "slavic": {
     "month": "Бейлѣтъ",
     "day": 33
   },
   "text": "День Бога Перуна",
-  "slug": "den-bogav-peruna",
-  "post_time": "18:00"
+  "vk_photo": "photo-200796423_457330119",
+  "post_time": "18:00",
+  "daily": false
 }
