@@ -1,0 +1,90 @@
+name: Вписать фото в карточку
+
+on:
+  workflow_dispatch:
+    inputs:
+      card_name:
+        description: "Имя карточки (как файл в content/holidays, без .json)"
+        required: true
+      album_id:
+        description: "Номер альбома группы (из адреса album-200796423_XXXXX)"
+        required: true
+
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Найти свежее фото и заполнить карточку + кэш
+        env:
+          VK_CONFIG: ${{ secrets.VK_CONFIG }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os, datetime, urllib.parse, urllib.request, pathlib, sys
+
+          name = "${{ github.event.inputs.card_name }}"
+          album = "${{ github.event.inputs.album_id }}"
+          tok = json.loads(os.environ["VK_CONFIG"])["user_token"]
+
+          def api(method, params):
+              q = urllib.parse.urlencode({**params, "access_token": tok, "v": "5.199"})
+              r = json.loads(urllib.request.urlopen(
+                  "https://api.vk.com/method/" + method, q.encode(), timeout=15).read())
+              if "error" in r:
+                  print("VK ERROR:", r["error"]["error_msg"]); sys.exit(1)
+              return r["response"]
+
+          # 1. свежие фото альбома (rev=1 — новые первыми)
+          resp = api("photos.get", {"owner_id": -200796423, "album_id": album,
+                                    "rev": 1, "count": 5})
+          items = resp["items"]
+          if not items:
+              print("альбом пуст или недоступен"); sys.exit(1)
+          print("Свежие фото альбома:")
+          for p in items:
+              t = datetime.datetime.fromtimestamp(p["date"]).strftime("%d.%m %H:%M")
+              print(" ", t, f"photo-200796423_{p['id']}")
+          photo = f"photo-200796423_{items[0]['id']}"
+          when = datetime.datetime.fromtimestamp(items[0]["date"]).strftime("%d.%m %H:%M")
+          print("БЕРЁМ САМОЕ СВЕЖЕЕ:", photo, "от", when)
+
+          # 2. URL этого фото
+          r2 = api("photos.getById", {"photos": photo})[0]
+          sizes = {s["type"]: s["url"] for s in r2["sizes"]}
+          url = sizes.get("w") or sizes.get("z") or sizes.get("y") or sizes.get("x")
+
+          # 3. кэш URL
+          cache_p = pathlib.Path("photo_urls.json")
+          cache = json.loads(cache_p.read_text(encoding="utf-8")) if cache_p.exists() else {}
+          if not isinstance(cache, dict):
+              print("photo_urls.json — не словарь, стоп"); sys.exit(1)
+          cache[photo] = url
+          cache_p.write_text(json.dumps(cache, ensure_ascii=False, indent=2) + "\n",
+                             encoding="utf-8")
+
+          # 4. карточка
+          p = pathlib.Path(f"content/holidays/{name}.json")
+          if not p.exists():
+              print("нет файла:", p); sys.exit(1)
+          d = json.loads(p.read_text(encoding="utf-8"))
+          d["vk_photo"] = photo
+          p.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n",
+                       encoding="utf-8")
+
+          print("готово:", name, "->", photo, "->", url)
+          PYEOF
+
+      - name: Проверить живость и пересобрать витрину
+        run: |
+          python3 check_photo.py "${{ github.event.inputs.card_name }}" || true
+          python3 make_preview.py
+
+      - name: Коммит и пуш
+        run: |
+          git config user.name "photo-filler-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add "content/holidays/${{ github.event.inputs.card_name }}.json" photo_urls.json _site
+          git commit -m "${{ github.event.inputs.card_name }}: фото из альбома (via Actions)" \
+            || echo "нечего коммитить"
+          git push
