@@ -54,3 +54,6 @@ patch_poster*.txt
 state-200796423.bak.json
 vk_budget.json
 .archive/
+logs.zip
+.backup_*/
+album_photos.json

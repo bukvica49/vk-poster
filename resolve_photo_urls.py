@@ -5,7 +5,7 @@ import json, urllib.request, urllib.parse
 
 HERE = __import__("pathlib").Path(__file__).parent
 cfg = json.load(open(HERE / "config.main.json", encoding="utf-8"))
-tok = cfg.get("service_token") or cfg.get("group_token") or cfg.get("token")
+tok = cfg.get("user_token") or cfg.get("token")
 GROUP = -200796423
 
 def call(method, **params):
@@ -29,6 +29,16 @@ while total_pages < 40:  # страховка от вечного цикла
                 urls[f"photo-{abs(ph['owner_id'])}_{ph['id']}"] = best.get("url", "")
     offset += len(items)
     total_pages += 1
+
+# + альбомы группы: фото, ещё не попавшие на стену (заготовки под будущие посты)
+try:
+    for _a in call("photos.getAlbums", owner_id=GROUP)["response"]["items"]:
+        _r = call("photos.get", owner_id=GROUP, album_id=_a["id"], rev=0, count=1000)
+        for _ph in _r["response"]["items"]:
+            _best = max(_ph.get("sizes", []), key=lambda s: s.get("width", 0) or 0)
+            urls[f"photo-{abs(_ph['owner_id'])}_{_ph['id']}"] = _best.get("url", "")
+except Exception as _e:
+    print("albums skip:", _e)
 
 out = {"_comment": "кэш URL фото для витрины; обновлять: python3 resolve_photo_urls.py", "urls": urls}
 (HERE / "photo_urls.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")

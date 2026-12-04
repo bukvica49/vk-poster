@@ -9,7 +9,7 @@ import json, re, sys, urllib.request, urllib.parse, pathlib
 
 HERE = pathlib.Path(__file__).parent
 cfg = json.load(open(HERE / "config.main.json", encoding="utf-8"))
-tok = cfg.get("service_token") or cfg.get("group_token") or cfg.get("token")
+tok = cfg.get("user_token") or cfg.get("token")
 GROUP = -200796423
 DRY = "--dry-run" in sys.argv
 
