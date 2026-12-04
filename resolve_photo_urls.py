@@ -4,8 +4,8 @@
 import json, os, urllib.request, urllib.parse
 
 HERE = __import__("pathlib").Path(__file__).parent
-cfg = json.load(open(_cfg_path, encoding="utf-8")) if _cfg_path.exists() else {}
 _cfg_path = HERE / "config.main.json"
+cfg = json.load(open(_cfg_path, encoding="utf-8")) if _cfg_path.exists() else {}
 tok = os.environ.get("VK_TOKEN") or cfg.get("user_token") or cfg.get("token")
 GROUP = -200796423
 
