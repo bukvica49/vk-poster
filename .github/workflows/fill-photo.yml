@@ -46,7 +46,7 @@ jobs:
               return r["response"]
 
           # 1. URL фото по ID
-          r2 = api("photos.getById", {"photos": photo})[0]
+          r2 = api("photos.getById", {"photos": photo.replace("photo", "", 1)})[0]
           sizes = {s["type"]: s["url"] for s in r2["sizes"]}
           url = sizes.get("w") or sizes.get("z") or sizes.get("y") or sizes.get("x")
           if not url:
