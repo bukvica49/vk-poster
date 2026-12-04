@@ -7,27 +7,37 @@ on:
   schedule:
     - cron: '5 17 * * *'
     - cron: '5 11 * * *'
-permissions: { contents: read, pages: write, id-token: write }
-concurrency: { group: pages, cancel-in-progress: false }
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: '3.11' }
+        with:
+          python-version: '3.11'
       - name: Обновить URL фото
-        env: { VK_CONFIG: ${{ secrets.VK_CONFIG }} }
+        env:
+          VK_CONFIG: ${{ secrets.VK_CONFIG }}
         run: |
           echo "$VK_CONFIG" > config.main.json
           python3 resolve_photo_urls.py
       - run: python3 make_preview.py
       - uses: actions/upload-pages-artifact@v3
-        with: { path: _site }
+        with:
+          path: _site
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: '${{ steps.deployment.outputs.page_url }}' }
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
