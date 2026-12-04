@@ -1,4 +1,4 @@
-name: Deploy preview to GitHub Pages
+name: "Публикация витрины"
 on:
   push:
     branches: [main]

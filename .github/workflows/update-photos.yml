@@ -1,4 +1,4 @@
-name: Обновить фото на витрине
+name: "Обновить фото на витрине"
 on:
   workflow_dispatch:
 permissions: { contents: write }
