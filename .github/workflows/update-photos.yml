@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
-      - env: { VK_TOKEN: ${{ secrets.VK_TOKEN }} }
+      - env: { VK_CONFIG: ${{ secrets.VK_CONFIG }} }
         run: python3 resolve_photo_urls.py
       - name: Закоммитить обновлённый кэш
         run: |
