@@ -11,7 +11,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
       - env: { VK_CONFIG: ${{ secrets.VK_CONFIG }} }
-        run: python3 resolve_photo_urls.py
+        run: |
+          echo "$VK_CONFIG" > config.main.json
+          python3 resolve_photo_urls.py
       - name: Закоммитить обновлённый кэш
         run: |
           git config user.name "photos-bot"
