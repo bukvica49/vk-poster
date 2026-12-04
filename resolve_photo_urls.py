@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # Резолвер vk_photo → URL через wall.get: собирает вложения постов группы в photo_urls.json.
 # Запуск: python3 resolve_photo_urls.py  (после публикации постов с фото)
-import json, urllib.request, urllib.parse
+import json, os, urllib.request, urllib.parse
 
 HERE = __import__("pathlib").Path(__file__).parent
-cfg = json.load(open(HERE / "config.main.json", encoding="utf-8"))
-tok = cfg.get("user_token") or cfg.get("token")
+cfg = json.load(open(_cfg_path, encoding="utf-8")) if _cfg_path.exists() else {}
+_cfg_path = HERE / "config.main.json"
+tok = os.environ.get("VK_TOKEN") or cfg.get("user_token") or cfg.get("token")
 GROUP = -200796423
 
 def call(method, **params):
@@ -40,6 +41,8 @@ try:
 except Exception as _e:
     print("albums skip:", _e)
 
+if not urls:
+    raise SystemExit("VK вернул пусто — photo_urls.json не перезаписываю (проверь токен)")
 out = {"_comment": "кэш URL фото для витрины; обновлять: python3 resolve_photo_urls.py", "urls": urls}
 (HERE / "photo_urls.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"resolved {len(urls)} vk_photo → photo_urls.json (посты: {offset})")

@@ -1,0 +1,21 @@
+name: Обновить фото на витрине
+on:
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: photos, cancel-in-progress: false }
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - env: { VK_TOKEN: ${{ secrets.VK_TOKEN }} }
+        run: python3 resolve_photo_urls.py
+      - name: Закоммитить обновлённый кэш
+        run: |
+          git config user.name "photos-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add photo_urls.json content/
+          git commit -m "фото: обновлён кэш URL [skip ci]" || echo "изменений нет"
+          git push
