@@ -6,8 +6,8 @@ on:
       card_name:
         description: "Имя карточки (как файл в content/holidays, без .json)"
         required: true
-      album_id:
-        description: "Номер альбома группы (из адреса album-200796423_XXXXX)"
+      photo_id:
+        description: "ID фото: photo-200796423_457330NNN или просто 457330NNN"
         required: true
 
 jobs:
@@ -16,15 +16,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Найти свежее фото и заполнить карточку + кэш
+      - name: Вписать фото в карточку и кэш
         env:
           VK_CONFIG: ${{ secrets.VK_CONFIG }}
         run: |
           python3 - <<'PYEOF'
-          import json, os, datetime, urllib.parse, urllib.request, pathlib, sys
+          import json, os, urllib.parse, urllib.request, pathlib, sys
 
           name = "${{ github.event.inputs.card_name }}"
-          album = "${{ github.event.inputs.album_id }}"
+          raw = "${{ github.event.inputs.photo_id }}".strip()
+
+          # нормализация ID: без префикса — добавим сами
+          if raw.isdigit():
+              photo = f"photo-200796423_{raw}"
+          elif raw.startswith("photo-200796423_"):
+              photo = raw
+          else:
+              print("странное значение ID:", raw, "— жду вида photo-200796423_457330NNN или 457330NNN")
+              sys.exit(1)
+
           tok = json.loads(os.environ["VK_CONFIG"])["user_token"]
 
           def api(method, params):
@@ -35,26 +45,14 @@ jobs:
                   print("VK ERROR:", r["error"]["error_msg"]); sys.exit(1)
               return r["response"]
 
-          # 1. свежие фото альбома (rev=1 — новые первыми)
-          resp = api("photos.get", {"owner_id": -200796423, "album_id": album,
-                                    "rev": 1, "count": 5})
-          items = resp["items"]
-          if not items:
-              print("альбом пуст или недоступен"); sys.exit(1)
-          print("Свежие фото альбома:")
-          for p in items:
-              t = datetime.datetime.fromtimestamp(p["date"]).strftime("%d.%m %H:%M")
-              print(" ", t, f"photo-200796423_{p['id']}")
-          photo = f"photo-200796423_{items[0]['id']}"
-          when = datetime.datetime.fromtimestamp(items[0]["date"]).strftime("%d.%m %H:%M")
-          print("БЕРЁМ САМОЕ СВЕЖЕЕ:", photo, "от", when)
-
-          # 2. URL этого фото
+          # 1. URL фото по ID
           r2 = api("photos.getById", {"photos": photo})[0]
           sizes = {s["type"]: s["url"] for s in r2["sizes"]}
           url = sizes.get("w") or sizes.get("z") or sizes.get("y") or sizes.get("x")
+          if not url:
+              print("URL не найден для", photo); sys.exit(1)
 
-          # 3. кэш URL
+          # 2. кэш URL
           cache_p = pathlib.Path("photo_urls.json")
           cache = json.loads(cache_p.read_text(encoding="utf-8")) if cache_p.exists() else {}
           if not isinstance(cache, dict):
@@ -63,7 +61,7 @@ jobs:
           cache_p.write_text(json.dumps(cache, ensure_ascii=False, indent=2) + "\n",
                              encoding="utf-8")
 
-          # 4. карточка
+          # 3. карточка
           p = pathlib.Path(f"content/holidays/{name}.json")
           if not p.exists():
               print("нет файла:", p); sys.exit(1)
@@ -72,7 +70,8 @@ jobs:
           p.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n",
                        encoding="utf-8")
 
-          print("готово:", name, "->", photo, "->", url)
+          print("вписано:", name, "->", photo)
+          print("URL:", url)
           PYEOF
 
       - name: Проверить живость и пересобрать витрину
@@ -85,6 +84,6 @@ jobs:
           git config user.name "photo-filler-bot"
           git config user.email "actions@users.noreply.github.com"
           git add "content/holidays/${{ github.event.inputs.card_name }}.json" photo_urls.json _site
-          git commit -m "${{ github.event.inputs.card_name }}: фото из альбома (via Actions)" \
+          git commit -m "${{ github.event.inputs.card_name }}: своё фото по ID (via Actions)" \
             || echo "нечего коммитить"
           git push
