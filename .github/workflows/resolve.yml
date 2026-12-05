@@ -19,6 +19,10 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Token fingerprint
+        env:
+          VK_TOKEN: ${{ secrets.VK_TOKEN }}
+        run: python3 -c "import os,hashlib;t=os.environ.get('VK_TOKEN','');print('len',len(t),'md5',hashlib.md5(t.encode()).hexdigest() if t else 'EMPTY')"
       - name: Run resolver
         env:
           VK_TOKEN: ${{ secrets.VK_TOKEN }}
