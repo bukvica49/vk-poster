@@ -19,13 +19,18 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Token fingerprint
+      - name: Restore config
         env:
-          VK_TOKEN: ${{ secrets.VK_TOKEN }}
-        run: python3 -c "import os,hashlib;t=os.environ.get('VK_TOKEN','');print('len',len(t),'md5',hashlib.md5(t.encode()).hexdigest() if t else 'EMPTY')"
+          VK_CONFIG: ${{ secrets.VK_CONFIG }}
+        run: |
+          if [ -z "$VK_CONFIG" ]; then
+            echo "VK_CONFIG пуст — секрет не задан"
+            exit 1
+          fi
+          printf '%s' "$VK_CONFIG" > config.main.json
+          python3 -c "import json; c=json.load(open('config.main.json')); print('config OK, ключей:', len(c))"
+
       - name: Run resolver
-        env:
-          VK_TOKEN: ${{ secrets.VK_TOKEN }}
         run: python3 resolve_photo_urls.py
 
       - name: Commit resolved
