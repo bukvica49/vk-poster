@@ -2,7 +2,7 @@ name: "Публикация витрины"
 on:
   push:
     branches: [main]
-    paths: ['content/**', 'make_preview.py']
+    paths: ['content/**', 'make_preview.py', 'photo_urls.json']
   workflow_dispatch:
   schedule:
     - cron: '5 17 * * *'
