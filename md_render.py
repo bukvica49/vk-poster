@@ -146,3 +146,22 @@ def inline_vk(s):
     s = re.sub(r"(^|[\s(])((?:#|@)[^\s#@<>]+)",
                lambda m: m.group(1) + '<span class="vk-tag">' + m.group(2) + "</span>", s)
     return s
+
+
+# autolink: голый URL -> кликабельная ссылка (как на стене VK)
+_orig_inline = inline
+
+def _autolink(s):
+    if "http" not in s:
+        return s
+    kept = []
+    def _keep(m):
+        kept.append(m.group(0))
+        return "\x01%d\x01" % (len(kept) - 1)
+    s = re.sub(r"<a\b[^>]*>.*?</a>", _keep, s)
+    s = re.sub(r'(?<![\w("])(https?://[^\s<>"]+)',
+               lambda m: '<a href="%s" target="_blank" rel="noopener">%s</a>' % (m.group(1), m.group(1)), s)
+    return re.sub(r"\x01(\d+)\x01", lambda m: kept[int(m.group(1))], s)
+
+def inline(s):
+    return _autolink(_orig_inline(s))
