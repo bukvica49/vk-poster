@@ -1,11 +1,11 @@
-"""Генерирует _site/index.html — превью следующих постов."""
+# Генерирует _site/index.html — превью следующих постов.
 import time
 import json, os, shutil, subprocess
 from datetime import date, timedelta
 from pathlib import Path
 from slavic_auto import build_info
 import slavic_calendar
-from md_render import md_to_html
+from md_render import md_to_html, vk_to_html
 
 HERE = Path(__file__).parent
 HOLIDAYS = HERE / 'holidays.json'
@@ -186,8 +186,8 @@ def build():
         p = _up.quote("content/holidays/" + slug + ".json", safe="/")
         return base + "/collection/holidays/entry/" + p
 
-    def build_post_text(r):
-        """Текст, который poster.py отправит в VK (согласовано с main())."""
+    def build_post_parts(r):
+        """(голова, тело) поста, который poster.py отправит в VK."""
         head = []
         if r.get("slavic"):
             head.append(r["slavic"])
@@ -199,12 +199,7 @@ def build():
             body = _md_to_vk(md) if md else r["text"]
         except Exception:
             body = md if md else r["text"]
-        return (chr(10).join(head) + chr(10) * 2 + body) if head else body
-
-    posts_map = {}
-    for _i, _r in enumerate(rows):
-        _k = _r.get("slug") or f"_idx{_i}"
-        posts_map[_k] = build_post_text(_r)
+        return head, body
     # ── Дни недели: встроить 9 карточек в общий rows (очередь будущих выходов) ──
     def _add_week_rows():
         import slavic_calendar as _sc
@@ -266,6 +261,13 @@ def build():
                 'week': True})
     _add_week_rows()
     rows.sort(key=lambda r: r["occ"])
+    posts_map = {}
+    posts_parts = {}
+    for _i, _r in enumerate(rows):
+        _k = _r.get("slug") or f"_idx{_i}"
+        _h, _b = build_post_parts(_r)
+        posts_parts[_k] = (_h, _b)
+        posts_map[_k] = (chr(10).join(_h) + chr(10) * 2 + _b) if _h else _b
     posts_json = json.dumps(posts_map, ensure_ascii=False).replace("</", "<\\/")
 
     _warn = [x for x in rows if x.get("info_md") and not x.get("text_md")]
@@ -298,10 +300,12 @@ def build():
                         '✏️ vk_photo не вписан</div>')
         else:
             img_html = '<div class="no-img">нет фото</div>'
-        info_html = '<ul>' + ''.join(f'<li>{ln}</li>' for ln in r['info']) + '</ul>'
-        desc_md = r.get('info_md') or r.get('text_md')
-        if desc_md:
-            info_html += f'<div class="info-md">{md_to_html(desc_md)}</div>'
+        _ph, _pb = posts_parts.get(_key, ([], ''))
+        info_html = ''
+        if _ph:
+            info_html += '<div class="vk-head">' + vk_to_html(chr(10).join(_ph)) + '</div>'
+        if _pb:
+            info_html += '<div class="vk-post">' + vk_to_html(_pb) + '</div>'
         defer_btn = ('' if not r.get('photo_failed') else
             '<a class="btn-defer" href="https://github.com/bukvica49/vk-poster/issues/new?title=bump:'
             + (r.get('slug') or '') + '&body=auto+defer" target="_blank" rel="noopener" '
@@ -316,7 +320,7 @@ def build():
         </div>
       </div>
       <div class="body"><div class="img">{img_html}</div>
-      <div class="meta"><h2>{r['text']}</h2><div class="slavic">{r['slavic']}</div>{info_html}</div></div>
+      <div class="meta"><h2>{r['text']}</h2>{info_html}</div></div>
     </div>''')
 
 
@@ -399,6 +403,14 @@ function copyPost(btn) {
 .info-md img {{ max-width: 100%; border-radius: 6px; margin: 8px 0; }}
 .info-md code {{ background: #f0eef3; padding: 1px 5px; border-radius: 3px; font-size: 0.92em; color: #a30; }}
 .info-md hr {{ border: none; border-top: 1px solid #ddd; margin: 12px 0; }}
+ .vk-head {{ background:#f0f2f5;border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:13px;line-height:1.5;color:#333 }}
+ .vk-head p {{ margin:0 }}
+ .vk-post {{ font-size:14px;line-height:1.55 }}
+ .vk-post p {{ margin:10px 0 }}
+ .vk-post ul {{ list-style:none;margin:8px 0;padding-left:6px }}
+ .vk-post li {{ margin:2px 0 }}
+ .vk-post hr {{ border:none;border-top:1px solid #ccc;margin:12px 0 }}
+ .vk-post .vk-tag {{ color:#2a5885 }}
 {css_extra}</style></head><body><h1>📅 VK Poster</h1>
 <div class="toolbar"><span>{len(rows)} праздников · {today_civil.strftime('%d.%m.%Y')}</span>
 <div><a href="https://app.pagescms.org/github/bukvica49/vk-poster/main/collection/holidays" target="_blank" rel="noopener">📅 Праздники</a><a class="secondary" href="https://app.pagescms.org/github/bukvica49/vk-poster/main/file/chertogs" target="_blank" rel="noopener">🕯 Чертоги</a><a class="secondary" href="https://app.pagescms.org/github/bukvica49/vk-poster/main/file/krugolyety" target="_blank" rel="noopener">🌀 Круголеты</a><a class="secondary" href="https://app.pagescms.org/github/bukvica49/vk-poster/main/collection/holidays/new" target="_blank" rel="noopener" title="Добавить новый праздник">➕ Новый</a></div></div>

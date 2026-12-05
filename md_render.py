@@ -92,3 +92,57 @@ def inline(s):
 
     def _uncode(m): return f"<code>{codes[int(m.group(1))]}</code>"
     return re.sub(r"\x00C(\d+)\x00", _uncode, s)
+
+
+# ── VK-превью: рендер «как на стене ВКонтакте» ──────────────────────
+# Стена VK показывает из текста поста: **bold**, *italic*, ~~зачёркнутый~~,
+# __underline__, [url|текст], #хештеги. Всё прочее (###, >, -, ---) до
+# отправки превращает в текст md_to_vk. Поэтому превью рендерим тот же
+# текст, что уходит в пост (после md_to_vk), повторяя VK-отображение.
+
+def vk_to_html(text):
+    if not text:
+        return ""
+    s = text.replace("\r\n", "\n").replace("\r", "\n")
+    s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    out, para, list_mode = [], [], None
+
+    def flush():
+        nonlocal para
+        if para:
+            out.append("<p>" + inline_vk("<br>".join(para)) + "</p>")
+            para = []
+
+    def close_list():
+        nonlocal list_mode
+        if list_mode:
+            out.append("</ul>")
+            list_mode = None
+
+    for ln in s.split("\n"):
+        if not ln.strip():
+            flush(); close_list(); continue
+        if re.match(r"^[—\-=]{3,}$", ln.strip()):   # --- и ——— → разделитель
+            flush(); close_list(); out.append("<hr>"); continue
+        if ln.startswith("• ") or ln.startswith("•\t"):
+            if list_mode != "ul":
+                flush(); out.append('<ul class="vk-ul">'); list_mode = "ul"
+            out.append("<li>" + inline_vk(ln[2:].strip()) + "</li>")
+            continue
+        close_list(); para.append(ln)
+    flush(); close_list()
+    return "\n".join(out)
+
+
+def inline_vk(s):
+    # [url|текст] → ссылка (VK-формат, уже после md_to_vk)
+    s = re.sub(r"\[(https?://[^\]|]+)\|([^\]]+)\]",
+               r'<a href="\1" target="_blank" rel="noopener">\2</a>', s)
+    s = re.sub(r"~~([^~\n]+)~~", r"<s>\1</s>", s)
+    s = re.sub(r"__([^_\n]+)__", r"<u>\1</u>", s)
+    s = re.sub(r"\*\*([^*\n]+)\*\*", r"<strong>\1</strong>", s)
+    s = re.sub(r"(?<!\*)\*([^*\n]+)\*(?!\*)", r"<em>\1</em>", s)
+    # #хештеги и @упоминания — синим, как в VK
+    s = re.sub(r"(^|[\s(])((?:#|@)[^\s#@<>]+)",
+               lambda m: m.group(1) + '<span class="vk-tag">' + m.group(2) + "</span>", s)
+    return s
