@@ -195,7 +195,7 @@ def build():
             head.append(chr(10).join(r["info"]))
         md = r.get("text_md") or ""
         try:
-            from poster import md_to_vk as _md_to_vk
+            from md_to_vk import md_to_vk as _md_to_vk
             body = _md_to_vk(md) if md else r["text"]
         except Exception:
             body = md if md else r["text"]
