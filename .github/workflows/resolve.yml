@@ -33,7 +33,7 @@ jobs:
       - name: Run resolver
         run: python3 resolve_photo_urls.py
 
-      - name: Commit resolved
+      -       - name: Commit resolved
         run: |
           git config user.name "photos-bot"
           git config user.email "actions@users.noreply.github.com"
@@ -43,6 +43,7 @@ jobs:
             exit 0
           fi
           git commit -m "фото: обновлён кэш URL"
+          git pull --rebase origin main
           git push
           gh workflow run pages.yml --ref main
         env:
