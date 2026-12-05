@@ -33,7 +33,7 @@ jobs:
       - name: Run resolver
         run: python3 resolve_photo_urls.py
 
-      -       - name: Commit resolved
+      - name: Commit resolved
         run: |
           git config user.name "photos-bot"
           git config user.email "actions@users.noreply.github.com"
