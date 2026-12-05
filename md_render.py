@@ -165,3 +165,10 @@ def _autolink(s):
 
 def inline(s):
     return _autolink(_orig_inline(s))
+
+
+# автолинк и для VK-ветки: превью рендерит vk_to_html/inline_vk
+_orig_inline_vk = inline_vk
+
+def inline_vk(s):
+    return _autolink(_orig_inline_vk(s))
