@@ -1,0 +1,31 @@
+name: Resolve photos
+on:
+  push:
+    branches: [main]
+    paths:
+      - "content/holidays/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run resolver
+        run: python3 путь/из/шага/1/resolve_photo_urls.py
+
+      - name: Commit resolved
+        run: |
+          git config user.name "photo-resolver"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "фото: обновлён кэш URL [skip ci]"
+          git push
