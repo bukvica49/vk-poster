@@ -268,7 +268,7 @@ def build():
                 'occ': _day, 'fire_civil': _day, 'delta': (_day - today_civil).days,
                 'week': True})
     _add_week_rows()
-    rows.sort(key=lambda r: r["occ"])
+    rows.sort(key=lambda r: (r["occ"], r.get("post_time") or "19:00"))
     posts_map = {}
     posts_parts = {}
     for _i, _r in enumerate(rows):
