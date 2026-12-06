@@ -207,6 +207,11 @@ def build():
         from zoneinfo import ZoneInfo as _ZI
         _now_krat = _dt.now(_ZI("Asia/Krasnoyarsk"))
         _fire = _time(19, 0)
+        _taken = set(posted)
+        try:
+            _taken |= set(json.loads(state_path.read_text(encoding='utf-8')).get('scheduled', {}).keys())
+        except Exception:
+            pass
         _start = today_civil
         if _now_krat.timetz().replace(tzinfo=None) >= _fire:
             _start = today_civil + timedelta(days=1)   # слот 19:00 сегодня уже прошёл
@@ -222,8 +227,11 @@ def build():
             _wi = n
             # ближайший грядущий слот, где слав. день недели == _wi
             _day = _start
-            for _ in range(10):
+            for _ in range(60):
                 if _sc.krugолет(_day)[3] == _wi % 9:   # окно 18:00 D → 18:00 D+1 = день krugолет(D)[3]
+                    if any(k.startswith(_day.isoformat() + '|') and ' день, буквица' in k for k in _taken):
+                        _day += timedelta(days=9)   # слот уже в отложке/опубликован — следующий выход через 9 дней
+                        continue
                     break
                 _day += timedelta(days=1)
             _key = f"{_day.isoformat()}|{_d['text']}"
