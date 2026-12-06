@@ -229,7 +229,7 @@ def build():
             _day = _start
             for _ in range(60):
                 if _sc.krugолет(_day)[3] == _wi % 9:   # окно 18:00 D → 18:00 D+1 = день krugолет(D)[3]
-                    if any(k.startswith(_day.isoformat() + '|') and ' день, буквица' in k for k in _taken):
+                    if any(k.startswith(_day.isoformat() + '|') and 'буквица' in k for k in _taken):
                         _day += timedelta(days=9)   # слот уже в отложке/опубликован — следующий выход через 9 дней
                         continue
                     break
