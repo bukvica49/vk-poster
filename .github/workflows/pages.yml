@@ -27,8 +27,6 @@ jobs:
           VK_CONFIG: ${{ secrets.VK_CONFIG }}
         run: |
           echo "$VK_CONFIG" > config.main.json
-      - name: Пересчитать славянские даты
-        run: python3 sync_slavic.py
       - run: python3 make_preview.py
       - uses: actions/upload-pages-artifact@v3
         with:
