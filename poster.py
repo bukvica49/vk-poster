@@ -284,7 +284,7 @@ def _wall_already_posted(token, group_id, first_line):
     Спасает даже когда state потерялся (гонка тиков, падение CI, правки кода)."""
     try:
         r = vk("wall.get", data={
-            "access_token": token, "owner_id": -abs(group_id),
+            "access_token": token, "owner_id": -abs(int(group_id)),
             "count": 20, "v": "5.199",
         }, timeout=15).json()
         items = r.get("response", {}).get("items", [])
@@ -298,7 +298,7 @@ def _wall_already_posted(token, group_id, first_line):
 
 def post(token, group_id, message, attachments=None):
     data = {
-        "access_token": token, "owner_id": -abs(group_id),
+        "access_token": token, "owner_id": -abs(int(group_id)),
         "from_group": 1, "message": message, "v": "5.199",
     }
     if attachments:
