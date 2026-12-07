@@ -7,7 +7,8 @@ from pathlib import Path
 import requests
 import slavic_calendar
 from slavic_calendar import post_slavic_date, krugолет  # единый движок
-from md_to_vk import md_to_vk    # Круголет Числобога
+from md_to_vk import md_to_vk
+from solstice_dates import render_text    # Круголет Числобога
 
 BASE      = Path(__file__).resolve().parent
 _cfg_name = next((a for a in sys.argv[1:]
@@ -516,6 +517,12 @@ def main(dry_run=False, test=False, force=False, republish=False, override_date=
         if info_manual:
             parts.append("\n".join(info_manual))
         message = "\n\n".join(parts)
+
+        if "{SOL_DATE}" in message:
+            try:
+                message = render_text(message, today_d)
+            except Exception as _e:
+                print(f"  ⚠ подстановка дат солнцестояния не удалась: {_e}", file=sys.stderr)
 
         if dry_run:
             if image_path:
