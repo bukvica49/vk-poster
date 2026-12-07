@@ -13,6 +13,7 @@ sys.path.insert(0, str(BASE))          # чтобы импортировать p
 import poster
 import slavic_calendar
 import slavic_auto
+from solstice_dates import render_text
 
 CONFIG = poster.CONFIG
 GROUP_ID = CONFIG["group_id"]
@@ -89,7 +90,13 @@ def build_message(today_d, text, h, info):
         try: parts.append(poster.md_to_vk(tm))
         except Exception: parts.append(tm)
     if info_manual: parts.append("\n".join(info_manual))
-    return "\n\n".join(parts)
+    message = "\n\n".join(parts)
+    if "{SOL_DATE}" in message:
+        try:
+            message = render_text(message, when=today_d)
+        except Exception as _e:
+            print(f"  ⚠ даты солнцестояния: {_e}", file=sys.stderr)
+    return message
 
 def pick_attach(h, message):
     m = re.search(r"photo-?\d+_\d+", str((h.get("vk_photo") if h else "") or ""))
