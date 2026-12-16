@@ -208,11 +208,22 @@ def header_full(dt=None, add_smzh: bool = True, range_to=None,
         lines.append(civil_window(D))
     else:
         # Чертог: пост = день входа (конвенция 16.12.2026).
-        # Старт диапазона = первый день Чертога = день поста - 1 (Fix A).
-        # Скобку с местн.вр. для чертогов не ставим.
-        l1, l2 = slavic_range_lines(D - timedelta(days=1), range_to)
-        lines.append(l1)
-        lines.append(l2)
+        # Старт диапазона = первый день Чертога = окно начало.
+        # Слот 18:00+ (или готовая дата): D = день входа → старт = D - 1.
+        # Слот до 18:00 (Змея, 04:30): current_civil уже вернул первый день.
+        _start = (D if (isinstance(dt, datetime) and dt.time() < DAY_START)
+                  else D - timedelta(days=1))
+        if chertog_block:
+            # Чертогам скобка с местн.вр. не ставится
+            l1, l2 = slavic_range_lines(_start, range_to)
+            lines.append(l1)
+            lines.append(l2)
+        else:
+            # Обычный многодневный пост: окно канонично, старт без сдвига
+            l1, l2 = slavic_range_lines(D, range_to)
+            lines.append(l1)
+            lines.append(l2)
+            lines.append(civil_window_span(D, range_to))
     if chertog_block:
         patron = str(chertog_block.get("patron", "?"))
         pol = chertog_block.get("pol", "ж")
