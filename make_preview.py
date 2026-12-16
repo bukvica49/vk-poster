@@ -162,7 +162,7 @@ def build():
         if h.get('image'):
             p = HERE / h['image'].lstrip('/')
             if p.is_file(): img_name = p.name
-        fire_civil = occ  # сдвиг ранних слотов уже делает holiday_date (Fix A)
+        fire_civil = occ  # пост чертога — в день входа, слот из данных (22:00)
         key = f"{occ.isoformat()}|{h['text']}"
         rows.append({'occ': occ, 'fire_civil': fire_civil,
                      'delta': (fire_civil - today_civil).days,
