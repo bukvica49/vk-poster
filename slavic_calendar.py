@@ -96,6 +96,9 @@ def holiday_date(h, year):
     if m and d:
         g = to_gregorian(m, d, start=date(year, 1, 1))
         if g is not None:
+            # Чертог: пост в день входа = окно начало + 1 сутки (конвенция 16.12.2026)
+            if h.get('chertog') or str(h.get('text', '')).lstrip().startswith('⚡ Входъ въ Чертогъ'):
+                g += timedelta(days=1)
             return g
     ds = h.get("date")
     if ds:

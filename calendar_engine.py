@@ -207,10 +207,12 @@ def header_full(dt=None, add_smzh: bool = True, range_to=None,
         lines.append(slavic_day_line(D))
         lines.append(civil_window(D))
     else:
-        l1, l2 = slavic_range_lines(D, range_to)
+        # Чертог: пост = день входа (конвенция 16.12.2026).
+        # Старт диапазона = первый день Чертога = день поста - 1 (Fix A).
+        # Скобку с местн.вр. для чертогов не ставим.
+        l1, l2 = slavic_range_lines(D - timedelta(days=1), range_to)
         lines.append(l1)
         lines.append(l2)
-        lines.append(civil_window_span(D, range_to))
     if chertog_block:
         patron = str(chertog_block.get("patron", "?"))
         pol = chertog_block.get("pol", "ж")
