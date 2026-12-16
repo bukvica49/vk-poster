@@ -162,11 +162,7 @@ def header_full_old(dt=None, add_smzh: bool = True, range_to=None, chertog_block
     if range_to is None:
         nd = dt_date + timedelta(days=1)
         line2 = f"{d}-го {mn} - Сороковнiка (Мѣсꙗцъ) {desc}, {SLAVIC_DAYS[wi]},"
-        line3 = (f"(с 18.00, {dt_date.day}-го "
-                 f"{CIVIL_MONTHS_GEN[dt_date.month]}, {dt_date.year} г., "
-                 f"до 18.00, {nd.day}-го "
-                 f"{CIVIL_MONTHS_GEN[nd.month]}, {nd.year} г. местн.вр.)")
-        lines = [line1, line2, line3]
+        lines = [line1, line2]
     else:
         # Fix A: для Чертогов `slavic` в JSON = первый день Чертога.
         # Берём krugолет(dt_date) — БЕЗ +1 (обычная ветка +1 не трогается).
@@ -182,11 +178,7 @@ def header_full_old(dt=None, add_smzh: bool = True, range_to=None, chertog_block
         else:
             line2 = (f"с {d}-го {mn} - Сороковнiка (Мѣсꙗцъ) {desc}, {SLAVIC_DAYS[wi]},\n"
                      f"по {d2}-е {mn2} - Сороковнiка (Мѣсꙗцъ) {desc2},")
-        line3 = (f"(с 18.00, {dt_date.day}-го "
-                 f"{CIVIL_MONTHS_GEN[dt_date.month]}, {dt_date.year} г., "
-                 f"до 18.00, {slav_end.day}-го "
-                 f"{CIVIL_MONTHS_GEN[slav_end.month]}, {slav_end.year} г. местн.вр.)")
-        lines = [line1, line2, line3]
+        lines = [line1, line2]
 
     if chertog_block:
         patron = chertog_block.get('patron') or '?'
