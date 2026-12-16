@@ -179,6 +179,6 @@ def chertog_block_for(h: dict, fire_date):
         if dt_str:
             mm, dd = map(int, dt_str.split('-'))
             range_to = date(fire_date.year, mm, dd)
-            if (mm, dd) <= (fire_date.month, fire_date.day):
+            if (mm, dd) < (fire_date.month, fire_date.day):
                 range_to = date(fire_date.year + 1, mm, dd)
     return block, range_to
