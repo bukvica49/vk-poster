@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# проверка одной карточки: python3 check_photo.py день-возрождения-тарха
+# проверка одной карточки: python3 check_photo.py den-vozrozhdeniya-tarha
 import json, re, sys, urllib.parse, pathlib, urllib.request
 name = sys.argv[1] if len(sys.argv) > 1 else ''
 for f in pathlib.Path('content/holidays').glob('*.json'):
