@@ -16,7 +16,7 @@ import slavic_auto
 from solstice_dates import render_text
 
 CONFIG = poster.CONFIG
-GROUP_ID = CONFIG["group_id"]
+GROUP_ID = int(str(CONFIG["group_id"]).strip())
 TOKEN = CONFIG["token"]                # групповой
 if "ВСТАВЬ" in str(TOKEN) or "ОПЦИОНАЛЬНО" in str(TOKEN):
     print("В config.main.json плейсхолдер вместо токена — выходим."); sys.exit(2)
@@ -43,11 +43,17 @@ def fetch_postponed():
         time.sleep(0.4)
     return out
 
-def find_h(text, image_path):
+def find_h(text, image_path, d=None):
     _img = image_path.name if image_path else None
     for hd in poster._load_holidays_dicts():
         if hd.get("text") != text:
             continue
+        if d is not None:
+            try:
+                if poster._holiday_date(hd, d.year) != d:
+                    continue          # чужой день серии — мимо
+            except Exception:
+                pass                  # дату не посчитали — старая логика
         rel = (hd.get("image") or "").strip()
         name = rel.rsplit("/", 1)[-1] if rel else None
         if _img and name == _img: return hd
@@ -133,7 +139,7 @@ def main():
         slots = []
         _slot_used = set()
         for text, image_path, info in items:
-            h = find_h(text, image_path)
+            h = find_h(text, image_path, d)
             post_hh, post_mm = 19, 0   # дни недели и посты без post_time — на 19:00
             if h:
                 pt = (h.get("post_time") or "").strip().replace("-", ":")
